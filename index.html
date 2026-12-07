@@ -176,8 +176,8 @@ $("#homeDisc").innerHTML=disc("BINGO","musical",true);
 
 /* state */
 let db=null,user=null,room=null,named=null,canHost=null;
-let cfg=Object.assign({name:"Bingo musical",size:4,win:"tots",reveal:true,styles:["pop","e80","e90"],custom:[],auto:true,secs:40,play:true},LS.get("mb-cfg",{}));
-if(typeof cfg.auto!=="boolean")cfg.auto=true;if(typeof cfg.play!=="boolean")cfg.play=true;if(![20,30,40,60,90].includes(cfg.secs))cfg.secs=40;
+let cfg=Object.assign({name:"Bingo musical",size:4,win:"tots",reveal:true,styles:["pop","e80","e90"],custom:[],auto:true,secs:40,play:true,hide:true},LS.get("mb-cfg",{}));
+if(typeof cfg.auto!=="boolean")cfg.auto=true;if(typeof cfg.play!=="boolean")cfg.play=true;if(typeof cfg.hide!=="boolean")cfg.hide=true;let showT=false;if(![20,30,40,60,90].includes(cfg.secs))cfg.secs=40;
 let game=null,peers=[],tab="cfg",checkRes=null,dismissed=new Set(LS.get("mb-dis",[]));
 let pCode=null,pGame=null,pState="loading",pName="",pN=1,pUnsub=null,pTimer=null,claim=null;
 const saveCfg=()=>LS.set("mb-cfg",cfg);
@@ -218,9 +218,10 @@ function renderCfg(){
   <div class="sec"><h3>Com es guanya</h3><div class="seg" role="group">${[["tots","Línia i bingo"],["bingo","Només bingo"]].map(([v,l])=>`<button data-win="${v}" aria-pressed="${cfg.win===v}" ${locked?"disabled":""}>${l}</button>`).join("")}</div>
   <p class="mut">Línia: una fila, columna o diagonal. Bingo: tot el cartó.</p></div>
   <div class="sec"><h3>Estils de música</h3><div class="chips">${STYLES.map(s=>`<button class="chip" data-st="${s.id}" aria-pressed="${cfg.styles.includes(s.id)}" ${locked?"disabled":""}>${esc(s.name)}<small>${s.songs.length}</small></button>`).join("")}</div></div>
+  <div class="sec"><h3>Dificultat</h3><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="cHide" ${cfg.hide?"checked":""} style="width:22px;min-height:22px"> <span>Amaga el títol i l'artista de la cançó que sona</span></label><p class="mut">Tothom l'ha de reconèixer d'oïda. El presentador la pot veure amb «Mostra el títol».</p></div>
   <div class="sec"><h3>So</h3><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="cPlay" ${cfg.play?"checked":""} style="width:22px;min-height:22px"> <span>Reprodueix cada cançó automàticament (fragment de 30 s d'Apple Music)</span></label><p class="mut">Necessita connexió a internet. Si una cançó no es troba, pots posar-la tu.</p></div>
   <div class="sec"><h3>Canvi de cançó</h3><label class="row" style="gap:10px;cursor:pointer;margin-bottom:10px"><input type="checkbox" id="cAuto" ${cfg.auto?"checked":""} style="width:22px;min-height:22px"> <span>Passa sola a la següent cançó</span></label><div class="seg" role="group" aria-label="Segons per cançó">${[20,30,40,60,90].map(n=>`<button data-secs="${n}" aria-pressed="${cfg.secs===n}" ${cfg.auto?"":"disabled"} style="min-width:58px">${n} s</button>`).join("")}</div><p class="mut">Sempre pots canviar-la abans amb «Següent cançó».</p></div>
-  <div class="sec"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="cRev" ${cfg.reveal?"checked":""} style="width:22px;min-height:22px"> <span>Mostra als jugadors les cançons que ja han sonat</span></label></div>
+  <div class="sec"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="cRev" ${cfg.reveal?"checked":""} style="width:22px;min-height:22px"> <span>Mostra als jugadors les cançons que ja han sonat (la que sona ara, mai)</span></label></div>
   </div>
   <div class="stackv"><div class="panel"><h2>Proposa cançons</h2>
   <label class="f" for="cAdd">Una per línia: Títol - Artista</label><textarea id="cAdd" placeholder="Vull que em diguis - Artista preferit\nLa cançó de l'estiu - Grup del barri" ${locked?"disabled":""}></textarea>
@@ -236,6 +237,7 @@ function renderCfg(){
   h.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{cfg.size=+b.dataset.size;saveCfg();syncLobby();renderCfg()});
   h.querySelectorAll("[data-win]").forEach(b=>b.onclick=()=>{cfg.win=b.dataset.win;saveCfg();syncLobby();renderCfg()});
   h.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{const id=b.dataset.st;cfg.styles=cfg.styles.includes(id)?cfg.styles.filter(x=>x!==id):[...cfg.styles,id];saveCfg();syncLobby();renderCfg()});
+  h.querySelector("#cHide").onchange=e=>{cfg.hide=e.target.checked;saveCfg();if(game)saveGame({hide:cfg.hide});else renderCfg()};
   h.querySelector("#cPlay").onchange=e=>{cfg.play=e.target.checked;saveCfg();if(!cfg.play)stopAudio()};
   h.querySelector("#cAuto").onchange=e=>{cfg.auto=e.target.checked;saveCfg();renderCfg();restartTimer()};
   h.querySelectorAll("[data-secs]").forEach(b=>b.onclick=()=>{cfg.secs=+b.dataset.secs;saveCfg();renderCfg();restartTimer()});
@@ -290,7 +292,7 @@ async function playCurrent(){au.pause();if(!cfg.play||!game||!game.played.length
   au.src=url;try{await au.play();setAu("Sonant (fragment de 30 s)")}catch{setAu("El navegador ha bloquejat el so: prem «Reprodueix».")}}
 function stopAudio(){auFor=-1;au.pause();setAu("")}
 au.onended=()=>setAu("Fragment acabat");au.onpause=()=>setAu(auState);au.onplay=()=>setAu("Sonant (fragment de 30 s)");
-function nextSong(){if(!game||game.status!=="playing")return;const rest=game.pool.map((_,i)=>i).filter(i=>!game.played.includes(i));stopTimer();if(!rest.length)return;saveGame({played:[...game.played,rest[Math.floor(Math.random()*rest.length)]]});restartTimer();playCurrent()}
+function nextSong(){if(!game||game.status!=="playing")return;const rest=game.pool.map((_,i)=>i).filter(i=>!game.played.includes(i));stopTimer();if(!rest.length)return;showT=false;saveGame({played:[...game.played,rest[Math.floor(Math.random()*rest.length)]]});restartTimer();playCurrent()}
 function stopTimer(){tEnd=null;tLeft=null;clearInterval(tInt);tInt=null}
 function restartTimer(){stopTimer();if(cfg.auto&&game&&game.status==="playing"&&game.played.length&&game.played.length<game.pool.length){tEnd=Date.now()+cfg.secs*1000;tInt=setInterval(()=>tick(true),250)}if(!$("#vHost").hidden&&tab==="play")renderPlay()}
 function tick(adv=true){const ms=tLeft!=null?tLeft:tEnd?tEnd-Date.now():null;const t=$("#tTxt"),b=$("#tBar");
@@ -302,7 +304,7 @@ function renderPlay(){const h=$("#hPlay");
   const pl=game.played,cur=pl.length?game.pool[pl[pl.length-1]]:null,left=game.pool.length-pl.length;
   const q=cur?encodeURIComponent(cur.t+" "+cur.a):"";const players=playerList();
   h.innerHTML=`<div class="panel" style="margin-bottom:20px"><div class="deck"><div class="disc">${disc(cur?"#"+pl.length:"LLEST?",cur?"de "+game.pool.length:"prem play",!!cur)}</div>
-  <div class="now">${cur?`<div class="n">Ara sona · cançó ${pl.length}</div><div class="t">${esc(cur.t)}</div><div class="a">${esc(cur.a)}</div>
+  <div class="now">${cur?`<div class="n">Ara sona · cançó ${pl.length}</div>${cfg.hide&&!showT?`<div class="t">Quina cançó és?</div><div class="a">Escolta-la i busca-la al cartó</div><button id="showT" style="margin-top:10px">Mostra el títol</button>`:`<div class="t">${esc(cur.t)}</div><div class="a">${esc(cur.a)}</div>${cfg.hide?`<button id="showT" style="margin-top:10px">Amaga el títol</button>`:""}`}
   ${cfg.play?`<div class="row" style="margin-top:12px"><button class="yel" id="auBtn">${au.paused?"Reprodueix":"Atura"}</button><span id="auTxt" class="mut" aria-live="polite">${esc(auState)}</span></div>`:""}<div class="row" style="margin-top:14px"><a class="btn" href="https://open.spotify.com/search/${q}">Spotify</a><a class="btn" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div>`:`<div class="t">Prem «Següent cançó»</div><p class="mut">La cançó sonarà en aquest dispositiu: connecta'l a l'altaveu. Els jugadors només veuen el seu cartó.</p>`}
   <div class="row" style="margin-top:18px"><button class="pri big" id="pNext" ${left?"":"disabled"}>${left?"Següent cançó":"No en queden"}</button>${pl.length?`<button id="pUndo">Desfés</button>`:""}</div>
   ${cur&&left?`<div class="tmr"><div class="bar"><i id="tBar"></i></div><span id="tTxt" aria-live="off"></span>${cfg.auto?`<button id="tPause">${tLeft!=null?"Continua":"Pausa"}</button>`:""}<label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="tAuto" ${cfg.auto?"checked":""} style="width:20px;min-height:20px"> Automàtic</label></div>`:""}
@@ -314,6 +316,7 @@ function renderPlay(){const h=$("#hPlay");
   ${(game.winners||[]).length?`<div class="sec"><h3>Guanyadors</h3>${game.winners.map(w=>`<p style="margin:4px 0"><span class="tag ${w.k==="linia"?"l":""}">${w.k==="linia"?"LÍNIA":"BINGO"}</span> ${esc(w.name)}</p>`).join("")}</div>`:""}
   <div class="row" style="margin-top:14px"><button id="pEnd">Acaba la partida</button></div></div></div>`;
   h.querySelector("#pNext").onclick=nextSong;
+  const st=h.querySelector("#showT");if(st)st.onclick=()=>{showT=!showT;renderPlay()};
   const u=h.querySelector("#pUndo");if(u)u.onclick=()=>{saveGame({played:game.played.slice(0,-1)});restartTimer();playCurrent()};
   const tp=h.querySelector("#tPause");if(tp)tp.onclick=()=>{if(tLeft!=null){tEnd=Date.now()+tLeft;tLeft=null}else if(tEnd){tLeft=Math.max(0,tEnd-Date.now());tEnd=null}if(tLeft!=null)au.pause();else if(au.src&&cfg.play)au.play().catch(()=>{});renderPlay()};
   const ab=h.querySelector("#auBtn");if(ab)ab.onclick=()=>{if(au.paused){if(au.src&&auFor===game.played[game.played.length-1])au.play().catch(()=>{});else playCurrent()}else au.pause()};
@@ -363,7 +366,7 @@ function renderPlayer(){const v=$("#vPlayer");if(v.hidden)return;const g=pGame;
   <div class="panel"><h2>${esc(pName)} · cartó ${pN}</h2><p>Quan soni una cançó del teu cartó, toca-la per marcar-la. Si fas línia o bingo, prem el botó i ensenya la pantalla.</p>
   <p class="mut">${played.length} cançons sonades · <span id="mc">${marks.length}</span> marcades</p>
   ${played.length===0?`<button id="nc">Vull un altre cartó</button>`:""}
-  ${g.reveal&&played.length?`<div class="sec"><h3>Ja han sonat</h3><div class="hist">${played.slice().reverse().map(i=>`<span>${esc((g.pool[i]||{}).t)}</span>`).join("")}</div></div>`:""}</div></div>`;
+  ${g.reveal&&played.length>1?`<div class="sec"><h3>Ja han sonat</h3><div class="hist">${played.slice(0,-1).reverse().map(i=>`<span>${esc((g.pool[i]||{}).t)}</span>`).join("")}</div></div>`:""}</div></div>`;
   v.querySelectorAll(".cell").forEach(b=>b.onclick=()=>{const k=+b.dataset.k;const m=LS.get(markKey(),[]);const i=m.indexOf(k);i<0?m.push(k):m.splice(i,1);LS.set(markKey(),m);b.classList.toggle("on",i<0);b.setAttribute("aria-pressed",i<0);const mc=$("#mc");if(mc)mc.textContent=m.length;pushPresence()});
   const cl=v.querySelector("#cL");if(cl)cl.onclick=()=>doClaim("linia");v.querySelector("#cB").onclick=()=>doClaim("bingo");
   const nc=v.querySelector("#nc");if(nc)nc.onclick=()=>{pN++;LS.set("mb-p-"+pCode,{name:pName,n:pN});pushPresence();renderPlayer();toast("Cartó nou: número "+pN)}}
