@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingo Musical</title>
+<meta name="claude:search" content="Un bingo musical per jugar amb amics: el presentador tria estils de música, afegeix cançons i la mida del tauler, i obre una sala amb un codi QR. Els jugadors escanegen el QR, reben un cartó de cançons i les marquen quan sonen. Semblant a un bingo clàssic o un joc de festa amb música.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festa entre amics, sorollosa però endreçada, com un cartell de concert de barri.
+   IDEA: un cartó de bingo de sala de ball creuat amb un single de vinil.
+   PICTURE: el disc de vinil que gira amb la cançó que sona; per als jugadors, el seu cartó.
+   COLOUR and TYPE: blau ultramar dominant, groc de bitllet, rosa elèctric com a accent; Bungee + DM Sans.
+   LAYOUT: banda blava de capçalera, una columna de treball; panells blancs; s'apila sota 600px. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#0c0f2e);--ink:light-dark(#10133a,#f3f1ff);--card:light-dark(#fff,#161a45);--line:light-dark(#d9d6cc,#2c3170);--blue:#2335d6;--yel:#ffcf2e;--pink:#ff4f8b;--mut:light-dark(#5b5f80,#a9acd6);--ok:#16a36b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.top{background:var(--blue);color:#fff;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:18px}
+.top h1{font:400 clamp(26px,5vw,44px)/1.05 Bungee,sans-serif;margin:0;color:var(--yel);letter-spacing:.5px}
+.top p{margin:0;opacity:.85;font-size:15px}
+.top .sp{flex:1}
+.wrap{max-width:1180px;margin:0 auto}
+h2{font:400 clamp(22px,3vw,30px)/1.1 Bungee,sans-serif;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 8px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.stackv{display:grid;gap:18px}
+button,.btn{font:600 16px "DM Sans",sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+button.big{font-size:19px;padding:14px 26px}
+button.yel{background:var(--yel);border-color:var(--yel);color:#10133a}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,textarea{font:16px "DM Sans",sans-serif;width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:92px;resize:vertical}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:74px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;background:transparent}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip small{opacity:.7;font-weight:400;margin-left:4px}
+.mut{color:var(--mut);font-size:14px}
+.sec{border-top:1.5px dashed var(--line);margin-top:18px;padding-top:16px}
+ul.songs{list-style:none;margin:8px 0 0;padding:0;max-height:240px;overflow:auto}
+ul.songs li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+ul.songs li span{flex:1}
+ul.songs li button{min-height:36px;padding:4px 12px;font-size:14px}
+.x{border:0;min-width:44px;padding:0;font-size:20px}
+.warn{background:color-mix(in srgb,var(--yel) 30%,transparent);border-radius:12px;padding:10px 14px;font-size:15px}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero .disc{max-width:420px;justify-self:center;width:100%}
+.lead{font-size:clamp(18px,2.2vw,21px);max-width:34em}
+.choices{display:grid;gap:14px;margin-top:22px}
+/* disc */
+.disc svg{width:100%;height:auto;display:block}
+.spin{animation:spin 6s linear infinite;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+/* room */
+.qrbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.qr{background:#fff;border-radius:14px;padding:10px;width:200px;height:200px;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}
+.code{font:400 clamp(34px,6vw,52px)/1 Bungee,sans-serif;color:var(--pink);letter-spacing:4px}
+.link{font-size:13px;word-break:break-all;color:var(--mut)}
+.plist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.plist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.plist li b{flex:1}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--pink);color:#fff}
+.tag.l{background:var(--yel);color:#10133a}
+/* deck */
+.deck{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center}
+.now .n{font-size:14px;font-weight:800;color:var(--pink);text-transform:none}
+.now .t{font:400 clamp(26px,4.4vw,44px)/1.05 Bungee,sans-serif;margin:6px 0;text-wrap:balance}
+.now .a{font-size:20px;color:var(--mut)}
+.tmr{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}.tmr .bar{flex:1 1 160px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.tmr .bar i{display:block;height:100%;width:0;background:var(--pink);transition:width .25s linear}.tmr span{font-weight:700;font-variant-numeric:tabular-nums;min-width:9em}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hist span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+/* card */
+.bcard{background:var(--blue);border-radius:20px;padding:clamp(10px,2vw,18px);box-shadow:0 10px 0 color-mix(in srgb,var(--blue) 55%,#000)}
+.bcard .hd{display:flex;justify-content:space-between;color:#fff;font:400 18px Bungee,sans-serif;padding:2px 6px 10px;gap:10px}
+.bcard .hd span:last-child{color:var(--yel)}
+.cells{display:grid;gap:clamp(4px,1vw,8px)}
+.cell{background:#fff;color:#10133a;border:0;border-radius:12px;min-height:clamp(70px,14vw,110px);padding:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:600 clamp(12px,1.9vw,15px)/1.15 "DM Sans",sans-serif;position:relative;overflow:hidden;cursor:pointer;overflow-wrap:break-word;hyphens:auto}
+.cell i{font-style:normal;font-weight:400;font-size:clamp(11px,1.5vw,13px);opacity:.7;margin-top:3px}
+.cell.on{background:var(--yel)}
+.cell.on::after{content:"";position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 3px #fff}
+.cell.hit{outline:3px solid var(--ok);outline-offset:-3px}
+.cell.miss{opacity:.45}
+.claims{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.over{position:fixed;inset:0;background:color-mix(in srgb,var(--blue) 94%,transparent);color:#fff;display:grid;place-items:center;text-align:center;z-index:9;padding:24px}
+.over .w{font:400 clamp(48px,14vw,120px)/1 Bungee,sans-serif;color:var(--yel)}
+.over[hidden]{display:none}
+.banner{background:var(--pink);color:#fff;border-radius:16px;padding:14px 18px;font-weight:700;margin-bottom:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:10;font-weight:600;max-width:90vw}
+.toast[hidden]{display:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:800px){.grid2,.deck{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero .disc{max-width:260px;order:-1}.qrbox{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.top p{display:none}}
+</style>
+</head>
+<body>
+<header class="band top"><h1>Bingo Musical</h1><p>Escolta, reconeix, marca. Canta línia!</p><span class="sp"></span><button id="homeBtn" hidden style="border-color:#fff;color:#fff">Inici</button></header>
+
+<main class="band"><div class="wrap">
+  <section id="vHome">
+    <div class="hero">
+      <div>
+        <h2>Una cançó sona. Està al teu cartó?</h2>
+        <p class="lead">El presentador tria els estils i les cançons i obre una sala. Els amics escanegen el QR, reben un cartó únic i marquen les cançons que reconeixen.</p>
+        <div class="choices">
+          <div class="panel" id="hostCard">
+            <h3>Fes de presentador</h3>
+            <p class="mut" id="hostNote">Configura estils, cançons i mida del tauler, i comparteix el QR.</p>
+            <button class="pri big" id="goHost">Crea una partida</button>
+          </div>
+          <form class="panel" id="joinForm">
+            <h3>Uneix-te a una partida</h3>
+            <div class="row"><input id="joinCode" placeholder="Codi de 5 lletres" autocomplete="off" maxlength="5" style="flex:1;text-transform:uppercase;min-width:150px"><button class="yel">Entra</button></div>
+          </form>
+        </div>
+      </div>
+      <div class="disc" id="homeDisc"></div>
+    </div>
+  </section>
+
+  <section id="vHost" hidden>
+    <div class="tabs"><button id="tCfg" aria-pressed="true">Configuració</button><button id="tRoom" aria-pressed="false">Sala i QR</button><button id="tPlay" aria-pressed="false">Partida</button></div>
+    <div id="hCfg"></div><div id="hRoom" hidden></div><div id="hPlay" hidden></div>
+  </section>
+
+  <section id="vPlayer" hidden></section>
+</div></main>
+
+<div class="over" id="over" hidden><div><div class="w" id="overW">BINGO!</div><p id="overT" style="font-size:22px"></p><p>Ensenya aquesta pantalla al presentador perquè comprovi el teu cartó.</p><button id="overX" style="border-color:#fff;color:#fff">Tanca</button></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="qrcode.js"></script>
+<script>
+{
+const APP_URL = "https://claude.ai/artifact/9cMdtvKrAHbdZisvAgsp1n";
+const RAW = {
+pop:["Pop actual","Blinding Lights|The Weeknd;Flowers|Miley Cyrus;As It Was|Harry Styles;Shape of You|Ed Sheeran;Levitating|Dua Lipa;Bad Guy|Billie Eilish;Uptown Funk|Mark Ronson i Bruno Mars;Happy|Pharrell Williams;Rolling in the Deep|Adele;Shake It Off|Taylor Swift;Espresso|Sabrina Carpenter;Watermelon Sugar|Harry Styles;Don't Start Now|Dua Lipa;Someone Like You|Adele;Dance Monkey|Tones and I;Cheap Thrills|Sia"],
+rock:["Rock","Bohemian Rhapsody|Queen;Hotel California|Eagles;Sweet Child O' Mine|Guns N' Roses;Smells Like Teen Spirit|Nirvana;Back in Black|AC/DC;Livin' on a Prayer|Bon Jovi;(I Can't Get No) Satisfaction|The Rolling Stones;Highway to Hell|AC/DC;Another Brick in the Wall|Pink Floyd;Born to Run|Bruce Springsteen;Seven Nation Army|The White Stripes;Don't Stop Me Now|Queen;Paint It Black|The Rolling Stones;Smoke on the Water|Deep Purple;Enter Sandman|Metallica;Wonderwall|Oasis"],
+e80:["Anys 80","Billie Jean|Michael Jackson;Take On Me|a-ha;Girls Just Want to Have Fun|Cyndi Lauper;Like a Prayer|Madonna;Sweet Dreams|Eurythmics;Don't You (Forget About Me)|Simple Minds;Every Breath You Take|The Police;Africa|Toto;Footloose|Kenny Loggins;Eye of the Tiger|Survivor;Thriller|Michael Jackson;Wake Me Up Before You Go-Go|Wham!;Never Gonna Give You Up|Rick Astley;Tainted Love|Soft Cell;Total Eclipse of the Heart|Bonnie Tyler;Material Girl|Madonna"],
+e90:["Anys 90 i 2000","Wannabe|Spice Girls;...Baby One More Time|Britney Spears;Macarena|Los del Río;No Scrubs|TLC;Creep|Radiohead;Torn|Natalie Imbruglia;Mr. Brightside|The Killers;Crazy in Love|Beyoncé;Hips Don't Lie|Shakira;Umbrella|Rihanna;Toxic|Britney Spears;Bitter Sweet Symphony|The Verve;Livin' la Vida Loca|Ricky Martin;Zombie|The Cranberries;Hey Ya!|OutKast;Blue (Da Ba Dee)|Eiffel 65"],
+cat:["Música catalana","Boig per tu|Sau;L'Empordà|Sopa de Cabra;Camins|Sopa de Cabra;Bon dia|Els Pets;Tarragona m'esborrona|Els Pets;Som riu|Txarango;La gent que estimo|Oques Grasses;Benvolgut|Manel;Teresa Rampell|Manel;Caminem lluny|Doctor Prats;Volcans|Buhos;L'olor de la nit|Mishima;L'estaca|Lluís Llach;Paraules d'amor|Joan Manuel Serrat;Jenifer|Els Catarres"],
+lat:["Llatí i reggaeton","Despacito|Luis Fonsi;La Bicicleta|Carlos Vives i Shakira;Gasolina|Daddy Yankee;Tusa|Karol G;Dákiti|Bad Bunny;Danza Kuduro|Don Omar;Bailando|Enrique Iglesias;La Gozadera|Gente de Zona;Vivir mi vida|Marc Anthony;Mi gente|J Balvin;Hawái|Maluma;Taki Taki|DJ Snake;Felices los 4|Maluma;Despechá|Rosalía;Chantaje|Shakira;Provenza|Karol G"],
+esp:["Clàssics en castellà","Mediterráneo|Joan Manuel Serrat;La flaca|Jarabe de Palo;Devuélveme a mi chica|Hombres G;La chica de ayer|Nacha Pop;Lucha de gigantes|Antonio Vega;Sin documentos|Los Rodríguez;Insurrección|El Último de la Fila;Hijo de la luna|Mecano;Cruz de navajas|Mecano;Escuela de calor|Radio Futura;Salta|Tequila;Un año más|Mecano;Amante bandido|Miguel Bosé;Mi gran noche|Raphael;Corazón contento|Marisol;Ojalá|Silvio Rodríguez"],
+disco:["Disco i funk","Stayin' Alive|Bee Gees;I Will Survive|Gloria Gaynor;Dancing Queen|ABBA;September|Earth, Wind & Fire;Le Freak|Chic;Y.M.C.A.|Village People;Don't Stop 'Til You Get Enough|Michael Jackson;Superstition|Stevie Wonder;Get Lucky|Daft Punk;I Feel Love|Donna Summer;Celebration|Kool & The Gang;Boogie Wonderland|Earth, Wind & Fire;Gimme! Gimme! Gimme!|ABBA;Funkytown|Lipps Inc.;Lady Marmalade|Labelle;We Are Family|Sister Sledge"]};
+const STYLES = Object.entries(RAW).map(([id,[name,s]])=>({id,name,songs:s.split(";").map(x=>{const [t,a]=x.split("|");return{t,a}})}));
+
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = {get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const toastEl=$("#toast");let tt;
+function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toastEl.hidden=true,2800)}
+const key = x=>(x.t+"|"+(x.a||"")).toLowerCase().trim();
+
+/* deterministic cards */
+function seedOf(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0}
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cardFor(g,name,n){const r=rng(seedOf(g.code+"|"+name.trim().toLowerCase()+"|"+n));const idx=g.pool.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,g.size*g.size)}
+function linesOf(n){const L=[],R=[...Array(n).keys()];R.forEach(r=>L.push(R.map(c=>r*n+c)));R.forEach(c=>L.push(R.map(r=>r*n+c)));L.push(R.map(i=>i*n+i),R.map(i=>i*n+n-1-i));return L}
+function verify(g,name,n){const c=cardFor(g,name,n),P=new Set(g.played||[]),hit=c.map(i=>P.has(i));return{c,hit,line:linesOf(g.size).some(l=>l.every(i=>hit[i])),full:hit.every(Boolean)}}
+
+let dId=0;function disc(label,sub,spin){const g="vg"+(++dId);return `<svg viewBox="0 0 400 400" role="img" aria-label="Disc de vinil"><defs><radialGradient id="${g}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#3a3f6e"/><stop offset=".5" stop-color="#14162e"/><stop offset="1" stop-color="#05060f"/></radialGradient></defs><ellipse cx="200" cy="388" rx="150" ry="10" fill="#000" opacity=".18"/><g class="${spin?"spin":""}"><circle cx="200" cy="200" r="186" fill="url(#${g})"/>${[170,155,140,125,110,95].map(r=>`<circle cx="200" cy="200" r="${r}" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>`).join("")}<path d="M90 90 A156 156 0 0 1 300 70" stroke="#fff" stroke-opacity=".22" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="200" cy="200" r="74" fill="#ff4f8b"/><circle cx="200" cy="200" r="74" fill="none" stroke="#ffcf2e" stroke-width="6"/><text x="200" y="${sub?192:205}" text-anchor="middle" font-family="Bungee" font-size="20" fill="#fff">${esc(label)}</text>${sub?`<text x="200" y="218" text-anchor="middle" font-family="DM Sans" font-weight="700" font-size="13" fill="#ffcf2e">${esc(sub)}</text>`:""}<circle cx="200" cy="200" r="7" fill="#05060f"/></g></svg>`}
+$("#homeDisc").innerHTML=disc("BINGO","musical",true);
+
+/* state */
+let db=null,user=null,room=null,named=null,canHost=null;
+let cfg=Object.assign({name:"Bingo musical",size:4,win:"tots",reveal:true,styles:["pop","e80","e90"],custom:[],auto:true,secs:40},LS.get("mb-cfg",{}));
+if(typeof cfg.auto!=="boolean")cfg.auto=true;if(![20,30,40,60,90].includes(cfg.secs))cfg.secs=40;
+let game=null,peers=[],tab="cfg",checkRes=null,dismissed=new Set(LS.get("mb-dis",[]));
+let pCode=null,pGame=null,pState="loading",pName="",pN=1,pUnsub=null,pTimer=null,claim=null;
+const saveCfg=()=>LS.set("mb-cfg",cfg);
+
+function buildPool(){const seen=new Set,out=[];const add=x=>{const k=key(x);if(x.t&&!seen.has(k)){seen.add(k);out.push({t:x.t,a:x.a||""})}};STYLES.forEach(s=>cfg.styles.includes(s.id)&&s.songs.forEach(add));cfg.custom.forEach(add);return out}
+function parseSongs(txt){return txt.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.split(/\s+[-–—]\s+|\s*\|\s*/);return{t:m[0].slice(0,80),a:(m.slice(1).join(" ")||"").slice(0,60)}})}
+
+/* writes: one at a time per doc */
+let writing=false,dirty=false,syncT;
+async function flush(){if(!db||!game)return;if(writing){dirty=true;return}writing=true;do{dirty=false;try{await db.doc("games/"+game.code).set(JSON.parse(JSON.stringify(game)))}catch(e){toast("No s'ha pogut desar ("+(e&&e.code||"error")+")")}}while(dirty);writing=false}
+function saveGame(patch){game={...game,...patch,ts:Date.now()};LS.set("mb-host",game.code);flush();renderHost()}
+function syncLobby(){if(game&&game.status==="lobby"){clearTimeout(syncT);syncT=setTimeout(()=>saveGame({name:cfg.name,size:cfg.size,win:cfg.win,reveal:cfg.reveal,pool:buildPool()}),700)}}
+
+/* routing */
+function show(v){["vHome","vHost","vPlayer"].forEach(id=>$("#"+id).hidden=id!==v);$("#homeBtn").hidden=v==="vHome";window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{5}$/.test(h)){startPlayer(h)}else if(h==="HOST"){startHost()}else{show("vHome")}}
+$("#homeBtn").onclick=()=>{location.hash="";if(!location.hash)route()};
+$("#goHost").onclick=()=>{location.hash="host"};
+$("#joinForm").onsubmit=e=>{e.preventDefault();const c=$("#joinCode").value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))location.hash=c;else toast("El codi té 5 lletres o xifres")};
+addEventListener("hashchange",route);
+
+/* ---------- HOST ---------- */
+async function startHost(){show("vHost");if(!game){const c=LS.get("mb-host",null);if(c&&db){try{const s=await db.doc("games/"+c).get();if(s.exists){game=s.data();game={...game,played:[...(game.played||[])],winners:[...(game.winners||[])],pool:[...game.pool]};if(STANDALONE)flush();joinRoom(game.code,true)}}catch{}}}renderHost()}
+function setTab(t){tab=t;[["cfg","tCfg","hCfg"],["room","tRoom","hRoom"],["play","tPlay","hPlay"]].forEach(([k,b,p])=>{$("#"+b).setAttribute("aria-pressed",k===t);$("#"+p).hidden=k!==t});renderHost()}
+$("#tCfg").onclick=()=>setTab("cfg");$("#tRoom").onclick=()=>setTab("room");$("#tPlay").onclick=()=>setTab("play");
+
+function renderHost(){if($("#vHost").hidden)return;({cfg:renderCfg,room:renderRoom,play:renderPlay})[tab]()}
+
+function renderCfg(){
+  const pool=buildPool(),need=cfg.size*cfg.size,locked=game&&game.status!=="lobby";
+  const props=playerList().filter(p=>p.prop&&p.prop.t&&!dismissed.has(key(p.prop))&&!pool.some(x=>key(x)===key(p.prop)));
+  $("#hCfg").innerHTML=`<div class="grid2"><div class="panel">
+  <h2>Configura la partida</h2>
+  ${locked?`<p class="warn">La partida ja ha començat: els cartons estan repartits i les cançons, fixades. Pots canviar-les quan comencis una partida nova.</p>`:""}
+  <label class="f" for="cName">Nom de la partida</label><input id="cName" value="${esc(cfg.name)}" maxlength="40" ${locked?"disabled":""}>
+  <div class="sec"><h3>Mida del tauler</h3><div class="seg" role="group" aria-label="Mida del tauler">${[3,4,5].map(n=>`<button data-size="${n}" aria-pressed="${cfg.size===n}" ${locked?"disabled":""}>${n}×${n}</button>`).join("")}</div>
+  <p class="mut">${need} cançons per cartó.</p></div>
+  <div class="sec"><h3>Com es guanya</h3><div class="seg" role="group">${[["tots","Línia i bingo"],["bingo","Només bingo"]].map(([v,l])=>`<button data-win="${v}" aria-pressed="${cfg.win===v}" ${locked?"disabled":""}>${l}</button>`).join("")}</div>
+  <p class="mut">Línia: una fila, columna o diagonal. Bingo: tot el cartó.</p></div>
+  <div class="sec"><h3>Estils de música</h3><div class="chips">${STYLES.map(s=>`<button class="chip" data-st="${s.id}" aria-pressed="${cfg.styles.includes(s.id)}" ${locked?"disabled":""}>${esc(s.name)}<small>${s.songs.length}</small></button>`).join("")}</div></div>
+  <div class="sec"><h3>Canvi de cançó</h3><label class="row" style="gap:10px;cursor:pointer;margin-bottom:10px"><input type="checkbox" id="cAuto" ${cfg.auto?"checked":""} style="width:22px;min-height:22px"> <span>Passa sola a la següent cançó</span></label><div class="seg" role="group" aria-label="Segons per cançó">${[20,30,40,60,90].map(n=>`<button data-secs="${n}" aria-pressed="${cfg.secs===n}" ${cfg.auto?"":"disabled"} style="min-width:58px">${n} s</button>`).join("")}</div><p class="mut">Sempre pots canviar-la abans amb «Següent cançó».</p></div>
+  <div class="sec"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="cRev" ${cfg.reveal?"checked":""} style="width:22px;min-height:22px"> <span>Mostra als jugadors les cançons que ja han sonat</span></label></div>
+  </div>
+  <div class="stackv"><div class="panel"><h2>Proposa cançons</h2>
+  <label class="f" for="cAdd">Una per línia: Títol - Artista</label><textarea id="cAdd" placeholder="Vull que em diguis - Artista preferit\nLa cançó de l'estiu - Grup del barri" ${locked?"disabled":""}></textarea>
+  <div class="row" style="margin-top:10px"><button class="yel" id="cAddB" ${locked?"disabled":""}>Afegeix</button><span class="mut">${cfg.custom.length} pròpies</span></div>
+  ${cfg.custom.length?`<ul class="songs">${cfg.custom.map((s,i)=>`<li><span><b>${esc(s.t)}</b>${s.a?" · "+esc(s.a):""}</span><button class="x" data-del="${i}" aria-label="Treu" ${locked?"disabled":""}>×</button></li>`).join("")}</ul>`:""}
+  ${props.length?`<div class="sec"><h3>Propostes dels jugadors</h3><ul class="songs">${props.map(p=>`<li><span><b>${esc(p.prop.t)}</b>${p.prop.a?" · "+esc(p.prop.a):""} <span class="mut">(${esc(p.name)})</span></span><button data-acc="${esc(key(p.prop))}" ${locked?"disabled":""}>Afegeix</button><button class="x" data-rej="${esc(key(p.prop))}" aria-label="Descarta">×</button></li>`).join("")}</ul></div>`:""}
+  </div>
+  <div class="panel"><h3>${pool.length} cançons a la partida</h3>
+  ${pool.length<need?`<p class="warn">Calen almenys ${need} cançons per omplir un cartó de ${cfg.size}×${cfg.size}. Afegeix estils o cançons.</p>`:pool.length<need*2?`<p class="warn">Funciona, però amb menys de ${need*2} cançons els cartons s'assemblaran molt.</p>`:`<p class="mut">Una partida dura unes ${Math.round(pool.length*0.6)} cançons de mitjana. ${cfg.auto?`Cada cançó sona ${cfg.secs} segons, o menys si la canvies tu.`:"Canvies de cançó quan vols."}</p>`}
+  <button class="pri big" id="cGo" ${pool.length<need?"disabled":""}>${game&&game.status==="lobby"?"Ves a la sala":locked?"Torna a la partida":"Obre la sala"}</button></div></div></div>`;
+  const h=$("#hCfg");
+  h.querySelector("#cName").oninput=e=>{cfg.name=e.target.value;saveCfg();syncLobby()};
+  h.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{cfg.size=+b.dataset.size;saveCfg();syncLobby();renderCfg()});
+  h.querySelectorAll("[data-win]").forEach(b=>b.onclick=()=>{cfg.win=b.dataset.win;saveCfg();syncLobby();renderCfg()});
+  h.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{const id=b.dataset.st;cfg.styles=cfg.styles.includes(id)?cfg.styles.filter(x=>x!==id):[...cfg.styles,id];saveCfg();syncLobby();renderCfg()});
+  h.querySelector("#cAuto").onchange=e=>{cfg.auto=e.target.checked;saveCfg();renderCfg();restartTimer()};
+  h.querySelectorAll("[data-secs]").forEach(b=>b.onclick=()=>{cfg.secs=+b.dataset.secs;saveCfg();renderCfg();restartTimer()});
+  h.querySelector("#cRev").onchange=e=>{cfg.reveal=e.target.checked;saveCfg();if(game)saveGame({reveal:cfg.reveal});else renderCfg()};
+  h.querySelector("#cAddB").onclick=()=>{const add=parseSongs(h.querySelector("#cAdd").value);if(!add.length)return toast("Escriu almenys una cançó");const ks=new Set(cfg.custom.map(key));add.forEach(s=>{if(!ks.has(key(s))){cfg.custom.push(s);ks.add(key(s))}});saveCfg();syncLobby();renderCfg();toast(add.length+" afegides")};
+  h.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cfg.custom.splice(+b.dataset.del,1);saveCfg();syncLobby();renderCfg()});
+  h.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{const p=playerList().find(x=>x.prop&&key(x.prop)===b.dataset.acc);if(p){cfg.custom.push({t:String(p.prop.t).slice(0,80),a:String(p.prop.a||"").slice(0,60)});saveCfg();syncLobby();renderCfg()}});
+  h.querySelectorAll("[data-rej]").forEach(b=>b.onclick=()=>{dismissed.add(b.dataset.rej);LS.set("mb-dis",[...dismissed]);renderCfg()});
+  h.querySelector("#cGo").onclick=openRoom;
+}
+
+function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function openRoom(){if(game&&game.status!=="ended"){setTab(game.status==="lobby"?"room":"play");return}
+  if(!db){toast("Sense connexió a la base de dades: els jugadors no podrien unir-se.");}
+  const code=newCode();game={code,name:cfg.name,size:cfg.size,win:cfg.win,reveal:cfg.reveal,pool:buildPool(),played:[],winners:[],status:"lobby",ts:Date.now()};
+  LS.set("mb-host",code);flush();joinRoom(code,true);setTab("room")}
+
+function joinUrl(c){const base=STANDALONE?location.href.split("#")[0]:APP_URL;return base?base.replace(/#.*$/,"")+"#"+c:""}
+function renderRoom(){const h=$("#hRoom");
+  if(!game){h.innerHTML=`<div class="panel"><h2>Encara no hi ha sala</h2><p>Configura la partida i prem «Obre la sala».</p><button class="pri" id="rCfg">Ves a la configuració</button></div>`;h.querySelector("#rCfg").onclick=()=>setTab("cfg");return}
+  const url=joinUrl(game.code),pl=playerList();let qr="";
+  if(url&&typeof qrcode==="function"){try{const q=qrcode(0,"M");q.addData(url);q.make();qr=q.createSvgTag({cellSize:6,margin:0,scalable:true})}catch{}}
+  h.innerHTML=`<div class="grid2"><div class="panel"><h2>${esc(game.name)}</h2><div class="qrbox"><div class="qr">${qr||`<span style="color:#10133a;font-weight:700;text-align:center">Codi</span>`}</div><div><p class="mut" style="margin:0">Escaneja el QR o entra amb el codi</p><div class="code">${esc(game.code)}</div>${url?`<p class="link">${esc(url)}</p><button id="rCopy">Copia l'enllaç</button>`:`<p class="mut">Obre aquesta pàgina i escriu el codi a «Uneix-te».</p>`}</div></div>
+  <p class="mut" style="margin-top:16px">Tauler ${game.size}×${game.size} · ${game.pool.length} cançons · ${game.win==="tots"?"línia i bingo":"només bingo"}${db?"":" · <b>sense connexió</b>"}</p>
+  <div class="row" style="margin-top:8px">${game.status==="lobby"?`<button class="pri big" id="rStart">Comença i reparteix cartons</button>`:`<button class="pri big" id="rPlay">Ves a la partida</button>`}<button id="rEnd">Tanca la sala</button></div></div>
+  <div class="panel"><h3>Jugadors connectats (${pl.length})</h3>${pl.length?`<ul class="plist">${pl.map(p=>`<li><b>${esc(p.name)}</b><span class="mut">cartó ${esc(p.n)}</span></li>`).join("")}</ul>`:`<p class="mut">Quan algú entri amb el QR apareixerà aquí. Qui entra amb un enllaç públic també pot jugar, però potser no surt a la llista.</p>`}</div></div>`;
+  const c=h.querySelector("#rCopy");if(c)c.onclick=()=>navigator.clipboard.writeText(url).then(()=>toast("Enllaç copiat"),()=>toast("No s'ha pogut copiar"));
+  const s=h.querySelector("#rStart");if(s)s.onclick=()=>{clearTimeout(syncT);saveGame({status:"playing",pool:game.pool});setTab("play")};
+  const p=h.querySelector("#rPlay");if(p)p.onclick=()=>setTab("play");
+  h.querySelector("#rEnd").onclick=endGame}
+function endGame(){if(!game)return;stopTimer();if(game.status!=="ended")saveGame({status:"ended"});game=null;LS.set("mb-host",null);checkRes=null;if(named){named.leave();named=null}peers=[];setTab("cfg");toast("Sala tancada. Ja pots preparar-ne una de nova.")}
+
+/* auto-advance timer (host only) */
+let tEnd=null,tLeft=null,tInt=null;
+function nextSong(){if(!game||game.status!=="playing")return;const rest=game.pool.map((_,i)=>i).filter(i=>!game.played.includes(i));stopTimer();if(!rest.length)return;saveGame({played:[...game.played,rest[Math.floor(Math.random()*rest.length)]]});restartTimer()}
+function stopTimer(){tEnd=null;tLeft=null;clearInterval(tInt);tInt=null}
+function restartTimer(){stopTimer();if(cfg.auto&&game&&game.status==="playing"&&game.played.length&&game.played.length<game.pool.length){tEnd=Date.now()+cfg.secs*1000;tInt=setInterval(()=>tick(true),250)}if(!$("#vHost").hidden&&tab==="play")renderPlay()}
+function tick(adv=true){const ms=tLeft!=null?tLeft:tEnd?tEnd-Date.now():null;const t=$("#tTxt"),b=$("#tBar");
+  if(ms==null){if(t)t.textContent=cfg.auto?"":"Canvi manual";if(b)b.style.width="0%";return}
+  if(t)t.textContent=(tLeft!=null?"En pausa · ":"Canvia en ")+Math.ceil(ms/1000)+" s";if(b)b.style.width=Math.max(0,Math.min(100,ms/(cfg.secs*10)))+"%";
+  if(adv&&tLeft==null&&ms<=0){nextSong()}}
+function renderPlay(){const h=$("#hPlay");
+  if(!game||game.status==="lobby"){h.innerHTML=`<div class="panel"><h2>La partida no ha començat</h2><p>${game?"Quan tothom sigui a la sala, prem «Comença».":"Primer obre una sala."}</p><button class="pri" id="pGo">${game?"Ves a la sala":"Ves a la configuració"}</button></div>`;h.querySelector("#pGo").onclick=()=>setTab(game?"room":"cfg");return}
+  const pl=game.played,cur=pl.length?game.pool[pl[pl.length-1]]:null,left=game.pool.length-pl.length;
+  const q=cur?encodeURIComponent(cur.t+" "+cur.a):"";const players=playerList();
+  h.innerHTML=`<div class="panel" style="margin-bottom:20px"><div class="deck"><div class="disc">${disc(cur?"#"+pl.length:"LLEST?",cur?"de "+game.pool.length:"prem play",!!cur)}</div>
+  <div class="now">${cur?`<div class="n">Ara sona · cançó ${pl.length}</div><div class="t">${esc(cur.t)}</div><div class="a">${esc(cur.a)}</div>
+  <div class="row" style="margin-top:14px"><a class="btn" href="https://open.spotify.com/search/${q}">Spotify</a><a class="btn" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div>`:`<div class="t">Prem «Següent cançó»</div><p class="mut">Posa-la al teu altaveu. Els jugadors només veuen el seu cartó.</p>`}
+  <div class="row" style="margin-top:18px"><button class="pri big" id="pNext" ${left?"":"disabled"}>${left?"Següent cançó":"No en queden"}</button>${pl.length?`<button id="pUndo">Desfés</button>`:""}</div>
+  ${cur&&left?`<div class="tmr"><div class="bar"><i id="tBar"></i></div><span id="tTxt" aria-live="off"></span>${cfg.auto?`<button id="tPause">${tLeft!=null?"Continua":"Pausa"}</button>`:""}<label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="tAuto" ${cfg.auto?"checked":""} style="width:20px;min-height:20px"> Automàtic</label></div>`:""}
+  <p class="mut">${left} cançons per sonar · Codi ${esc(game.code)}</p></div></div>
+  ${pl.length>1?`<div class="hist">${pl.slice(0,-1).reverse().map(i=>`<span>${esc(game.pool[i].t)}</span>`).join("")}</div>`:""}</div>
+  <div class="grid2"><div class="panel"><h2>Comprova un cartó</h2><form id="chk" class="row"><input id="chkN" placeholder="Nom del jugador" style="flex:2;min-width:150px"><input id="chkC" type="number" min="1" value="1" style="flex:0 0 90px" aria-label="Número de cartó"><button class="yel">Comprova</button></form>
+  <div id="chkOut" style="margin-top:14px"></div></div>
+  <div class="panel"><h3>Jugadors</h3>${players.length?`<ul class="plist">${players.map(p=>`<li><b>${esc(p.name)}</b>${p.claim?`<span class="tag ${p.claim==="linia"?"l":""}">${p.claim==="linia"?"LÍNIA":"BINGO"}</span>`:""}<span class="mut">${esc(p.marks??0)} marcades</span><button data-chk="${esc(p.name)}" data-n="${esc(p.n)}" style="min-height:36px;padding:4px 12px;font-size:14px">Comprova</button></li>`).join("")}</ul>`:`<p class="mut">Quan algú canti, comprova el seu cartó amb el nom i el número que surt a la seva pantalla.</p>`}
+  ${(game.winners||[]).length?`<div class="sec"><h3>Guanyadors</h3>${game.winners.map(w=>`<p style="margin:4px 0"><span class="tag ${w.k==="linia"?"l":""}">${w.k==="linia"?"LÍNIA":"BINGO"}</span> ${esc(w.name)}</p>`).join("")}</div>`:""}
+  <div class="row" style="margin-top:14px"><button id="pEnd">Acaba la partida</button></div></div></div>`;
+  h.querySelector("#pNext").onclick=nextSong;
+  const u=h.querySelector("#pUndo");if(u)u.onclick=()=>{saveGame({played:game.played.slice(0,-1)});restartTimer()};
+  const tp=h.querySelector("#tPause");if(tp)tp.onclick=()=>{if(tLeft!=null){tEnd=Date.now()+tLeft;tLeft=null}else if(tEnd){tLeft=Math.max(0,tEnd-Date.now());tEnd=null}renderPlay()};
+  const ta=h.querySelector("#tAuto");if(ta)ta.onchange=e=>{cfg.auto=e.target.checked;saveCfg();restartTimer();renderPlay()};
+  tick(false);
+  h.querySelector("#pEnd").onclick=endGame;
+  h.querySelector("#chk").onsubmit=e=>{e.preventDefault();doCheck(h.querySelector("#chkN").value,h.querySelector("#chkC").value)};
+  h.querySelectorAll("[data-chk]").forEach(b=>b.onclick=()=>doCheck(b.dataset.chk,b.dataset.n));
+  if(checkRes)drawCheck()}
+function doCheck(name,n){name=String(name).trim();n=Math.max(1,parseInt(n)||1);if(!name)return toast("Escriu el nom");checkRes={name,n};drawCheck()}
+function drawCheck(){const o=$("#chkOut");if(!o||!game)return;const {name,n}=checkRes,r=verify(game,name,n);
+  const verdict=r.full?"BINGO vàlid!":r.line&&game.win==="tots"?"LÍNIA vàlida!":"Encara no";
+  o.innerHTML=`<p style="font-size:20px;font-weight:800;margin:0 0 10px;color:${r.full||(r.line&&game.win==="tots")?"var(--ok)":"var(--pink)"}">${esc(name)} · cartó ${n}: ${verdict}</p>${cardHtml(game,r.c,null,r.hit)}
+  ${r.full||(r.line&&game.win==="tots")?`<div class="row" style="margin-top:12px"><button class="pri" id="chkW">Anuncia ${r.full?"el bingo":"la línia"}</button></div>`:`<p class="mut">${r.hit.filter(Boolean).length} de ${r.c.length} cançons ja han sonat.</p>`}`;
+  const w=o.querySelector("#chkW");if(w)w.onclick=()=>{const k=r.full?"bingo":"linia";if((game.winners||[]).some(x=>x.name===name&&x.k===k))return toast("Ja anunciat");saveGame({winners:[...(game.winners||[]),{name,k}]});toast("Anunciat a tothom")}}
+
+function cardHtml(g,c,marks,hit){return `<div class="bcard"><div class="hd"><span>${esc(g.name)}</span><span>${g.size}×${g.size}</span></div><div class="cells" style="grid-template-columns:repeat(${g.size},minmax(0,1fr))">${c.map((i,k)=>{const s=g.pool[i]||{t:"?",a:""};const cls=hit?(hit[k]?"cell on hit":"cell miss"):marks&&marks.includes(k)?"cell on":"cell";return `<button class="${cls}" data-k="${k}" aria-pressed="${hit?!!hit[k]:!!(marks&&marks.includes(k))}">${esc(s.t)}<i>${esc(s.a)}</i></button>`}).join("")}</div></div>`}
+
+/* ---------- ROOM ---------- */
+function playerList(){return peers.filter(p=>p.presence&&typeof p.presence.name==="string"&&p.presence.name&&!p.sameTab).map(p=>({name:String(p.presence.name).slice(0,30),n:parseInt(p.presence.n)||1,marks:parseInt(p.presence.marks)||0,claim:["linia","bingo"].includes(p.presence.claim)?p.presence.claim:null,prop:p.presence.prop&&typeof p.presence.prop==="object"?{t:String(p.presence.prop.t||"").slice(0,80),a:String(p.presence.prop.a||"").slice(0,60)}:null}))}
+async function joinRoom(code,isHost){if(!room)return;try{if(named&&named.name!=="bingo-"+code.toLowerCase()){named.leave();named=null}if(!named){named=await room.join("bingo-"+code.toLowerCase());named.onPeers(ch=>{peers=ch.peers;isHost?renderHost():null},()=>{});if(isHost)named.presence({host:true});else{pushPresence();renderPlayer()}}}catch{named=null}}
+function pushPresence(){if(!named||!pName)return;const m=LS.get(markKey(),[]);named.presence({name:pName,n:pN,marks:m.length,claim}).catch(()=>{})}
+
+/* ---------- PLAYER ---------- */
+const markKey=()=>`mb-m-${pCode}-${pName.toLowerCase()}-${pN}`;
+function startPlayer(code){show("vPlayer");if(pCode!==code){if(pUnsub)pUnsub();pUnsub=null;pCode=code;pGame=null;pState="loading";const me=LS.get("mb-p-"+code,null);pName=me?me.name:LS.get("mb-name","");pN=me?me.n:1;claim=null;subscribe()}renderPlayer()}
+function subscribe(){if(!db){pState=dbTried?"nodb":"loading";renderPlayer();return}if(pUnsub)return;clearTimeout(pTimer);pTimer=setTimeout(()=>{if(!pGame){pState="slow";renderPlayer()}},10000);
+  pUnsub=db.doc("games/"+pCode).onSnapshot(s=>{if(s.exists){pGame=s.data();pState="ok";clearTimeout(pTimer)}else if(!s.metadata.fromCache){pGame=null;pState="missing";clearTimeout(pTimer)}renderPlayer()},()=>{clearTimeout(pTimer);pState="error";renderPlayer()});
+  if(LS.get("mb-p-"+pCode,null))joinRoom(pCode,false)}
+function renderPlayer(){const v=$("#vPlayer");if(v.hidden)return;const g=pGame;
+  const msg={loading:"Connectant…",slow:"No trobem la partida encara. Revisa el codi o espera uns segons.",missing:"No trobem cap partida oberta amb el codi "+pCode+". Comprova el codi i que el presentador tingui la pàgina oberta.",error:"No s'ha pogut llegir la partida.",nodb:"Aquesta vista no pot connectar amb la partida. Cal haver iniciat sessió a Claude i tenir accés a la pàgina."}[pState];
+  if(!g){v.innerHTML=`<div class="panel" style="max-width:560px"><h2>Partida ${esc(pCode)}</h2><p>${esc(msg)}</p></div>`;return}
+  const me=LS.get("mb-p-"+pCode,null);
+  if(!me){v.innerHTML=`<form class="panel" id="nmF" style="max-width:560px"><h2>${esc(g.name)}</h2><p>Escriu el teu nom per rebre el cartó. El presentador el farà servir per comprovar-lo.</p><div class="row"><input id="nm" maxlength="24" value="${esc(pName)}" placeholder="El teu nom" style="flex:1;min-width:160px" required><button class="pri">Vull un cartó</button></div></form>`;
+    v.querySelector("#nmF").onsubmit=e=>{e.preventDefault();const n=v.querySelector("#nm").value.trim();if(!n)return;pName=n;pN=1;LS.set("mb-name",n);LS.set("mb-p-"+pCode,{name:n,n:1});joinRoom(pCode,false);renderPlayer()};return}
+  pName=me.name;pN=me.n;
+  const win=(g.winners||[]).map(w=>`<div class="banner">${w.k==="linia"?"Línia":"BINGO"} per a ${esc(w.name)}!</div>`).join("");
+  if(g.status==="ended"){v.innerHTML=`<div class="panel" style="max-width:620px"><h2>Partida acabada</h2>${win}<p>Gràcies per jugar, ${esc(pName)}!</p></div>`;return}
+  if(g.status==="lobby"){v.innerHTML=`<div class="grid2"><div class="panel"><h2>Hola, ${esc(pName)}!</h2><p>Ets a <b>${esc(g.name)}</b>. Quan el presentador comenci, aquí apareixerà el teu cartó de ${g.size}×${g.size}.</p><div class="disc" style="max-width:260px;margin:auto">${disc("ESPERA","…",true)}</div><button id="chg">Canvia el nom</button></div>
+    <form class="panel" id="prF"><h2>Proposa una cançó</h2><p class="mut">El presentador decidirà si l'afegeix.</p><label class="f" for="prT">Títol</label><input id="prT" maxlength="80" required><label class="f" for="prA" style="margin-top:10px">Artista</label><input id="prA" maxlength="60"><div class="row" style="margin-top:12px"><button class="yel" ${named?"":"disabled"}>Envia la proposta</button></div>${named?"":`<p class="mut">Les propostes només arriben si estàs connectat a la sala.</p>`}</form></div>`;
+    v.querySelector("#chg").onclick=()=>{LS.set("mb-p-"+pCode,null);renderPlayer()};
+    v.querySelector("#prF").onsubmit=e=>{e.preventDefault();if(!named)return;named.presence({prop:{t:v.querySelector("#prT").value.trim(),a:v.querySelector("#prA").value.trim()}}).then(()=>{toast("Proposta enviada");e.target.reset()},()=>toast("No s'ha pogut enviar"))};return}
+  if(!g.pool||g.pool.length<g.size*g.size){v.innerHTML=`<div class="panel"><p>La partida no té prou cançons.</p></div>`;return}
+  const c=cardFor({...g,code:pCode},pName,pN),marks=LS.get(markKey(),[]);
+  const played=(g.played||[]);
+  v.innerHTML=`${win}<div class="grid2"><div>${cardHtml(g,c,marks,null)}<div class="claims">${g.win==="tots"?`<button class="yel big" id="cL">Línia!</button>`:""}<button class="pri big" id="cB" ${g.win==="tots"?"":'style="grid-column:1/-1"'}>Bingo!</button></div></div>
+  <div class="panel"><h2>${esc(pName)} · cartó ${pN}</h2><p>Quan soni una cançó del teu cartó, toca-la per marcar-la. Si fas línia o bingo, prem el botó i ensenya la pantalla.</p>
+  <p class="mut">${played.length} cançons sonades · <span id="mc">${marks.length}</span> marcades</p>
+  ${played.length===0?`<button id="nc">Vull un altre cartó</button>`:""}
+  ${g.reveal&&played.length?`<div class="sec"><h3>Ja han sonat</h3><div class="hist">${played.slice().reverse().map(i=>`<span>${esc((g.pool[i]||{}).t)}</span>`).join("")}</div></div>`:""}</div></div>`;
+  v.querySelectorAll(".cell").forEach(b=>b.onclick=()=>{const k=+b.dataset.k;const m=LS.get(markKey(),[]);const i=m.indexOf(k);i<0?m.push(k):m.splice(i,1);LS.set(markKey(),m);b.classList.toggle("on",i<0);b.setAttribute("aria-pressed",i<0);const mc=$("#mc");if(mc)mc.textContent=m.length;pushPresence()});
+  const cl=v.querySelector("#cL");if(cl)cl.onclick=()=>doClaim("linia");v.querySelector("#cB").onclick=()=>doClaim("bingo");
+  const nc=v.querySelector("#nc");if(nc)nc.onclick=()=>{pN++;LS.set("mb-p-"+pCode,{name:pName,n:pN});pushPresence();renderPlayer();toast("Cartó nou: número "+pN)}}
+function doClaim(k){claim=k;pushPresence();$("#overW").textContent=k==="linia"?"LÍNIA!":"BINGO!";$("#overT").textContent=pName+" · cartó "+pN;$("#over").hidden=false}
+$("#overX").onclick=()=>{$("#over").hidden=true;claim=null;pushPresence()};
+
+/* ---------- standalone mode (GitHub Pages etc.): host browser serves the game over PeerJS ---------- */
+const STANDALONE=!window.claude&&!/claude/i.test(location.hostname);
+function loadScript(src){return new Promise((ok,ko)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=ko;document.head.appendChild(e)})}
+function makeP2P(){
+  const OPTS=window.__PEER_OPTS||{},PID=c=>"bingomusical-"+c.toLowerCase(),games={};
+  let hostPeer=null,hostCode=null,conns=new Map(),pres=new Map(),peerFns=[],pConn=null,myPres={};
+  const emitPeers=()=>{const peers=[...pres.values()].map(p=>({presence:p,sameTab:false}));peerFns.forEach(f=>{try{f({peers})}catch{}})};
+  function ensureHost(code){if(hostCode===code&&hostPeer&&!hostPeer.destroyed)return;if(hostPeer)hostPeer.destroy();hostCode=code;conns.clear();pres.clear();
+    const start=n=>{const hp=new Peer(PID(code),OPTS);hostPeer=hp;
+      hp.on("connection",c=>{c.on("open",()=>{conns.set(c.peer,c);c.send({t:"game",d:games[code]})});c.on("data",m=>{if(m&&m.t==="pres"&&m.p&&typeof m.p==="object"){pres.set(c.peer,{...m.p});emitPeers()}});c.on("close",()=>{conns.delete(c.peer);pres.delete(c.peer);emitPeers()})});
+      hp.on("error",e=>{if(e.type==="unavailable-id"&&n<20&&hostCode===code){hp.destroy();setTimeout(()=>start(n+1),3000)}else if(e.type==="network"||e.type==="server-error")toast("Problema de connexió. Reintentant…")});
+      hp.on("disconnected",()=>{if(!hp.destroyed)setTimeout(()=>{try{hp.reconnect()}catch{}},2000)})};start(0)}
+  const broadcast=code=>{for(const c of conns.values())if(c.open)c.send({t:"game",d:games[code]})};
+  const db={doc(path){const code=path.split("/")[1];return{
+    async get(){const d=games[code]||LS.get("mb-g-"+code,null);return{exists:!!d,data:()=>d,metadata:{fromCache:false}}},
+    async set(d){games[code]=d;LS.set("mb-g-"+code,d);if(d.status==="ended"){broadcast(code);setTimeout(()=>{if(hostCode===code&&hostPeer){hostPeer.destroy();hostPeer=null;hostCode=null}},1500);return}ensureHost(code);broadcast(code)},
+    onSnapshot(cb){let dead=false,peer=null,t=null,fails=0;
+      const retry=()=>{if(dead||t)return;try{peer&&peer.destroy()}catch{}pConn=null;t=setTimeout(go,3000)};
+      const go=()=>{t=null;if(dead)return;peer=new Peer(OPTS);
+        peer.on("open",()=>{const c=peer.connect(PID(code),{reliable:true});c.on("open",()=>{fails=0;pConn=c;if(Object.keys(myPres).length)c.send({t:"pres",p:myPres})});c.on("data",m=>{if(m&&m.t==="game"&&m.d&&typeof m.d==="object")cb({exists:true,data:()=>m.d,metadata:{fromCache:false}})});c.on("close",retry);c.on("error",retry)});
+        peer.on("error",e=>{if(e.type==="peer-unavailable"&&++fails>=2)cb({exists:false,data:()=>undefined,metadata:{fromCache:false}});retry()});
+        peer.on("disconnected",retry)};
+      go();return()=>{dead=true;clearTimeout(t);try{peer&&peer.destroy()}catch{}}}}}};
+  const room={async join(name){return{name,
+    onPeers(fn){peerFns.push(fn);setTimeout(emitPeers,0);return()=>{peerFns=peerFns.filter(x=>x!==fn)}},
+    async presence(p){if(p.host)return;for(const k in p){if(p[k]===null)delete myPres[k];else myPres[k]=p[k]}if(pConn&&pConn.open)pConn.send({t:"pres",p:myPres})},
+    leave(){}}}};
+  return{db,room}}
+
+/* ---------- capabilities ---------- */
+let dbTried=false;
+route();
+(async()=>{
+  if(STANDALONE){try{await loadScript("peerjs.min.js");const n=makeP2P();db=n.db;room=n.room;canHost=true}catch{db=null}dbTried=true;
+    $("#hostNote").textContent=db?"Configura estils, cançons i mida del tauler, i comparteix el QR. Mantén aquesta pàgina oberta: el teu navegador fa de servidor de la partida.":"No s'ha pogut carregar la connexió entre navegadors.";
+    if(location.hash.toUpperCase()==="#HOST"){game=null;startHost()}else if(pCode){if(pUnsub){pUnsub();pUnsub=null}subscribe()}return}
+  try{user=await claude.use("user")}catch{}
+  try{canHost=user?await user.canEdit():null}catch{canHost=null}
+  if(canHost===false){$("#hostCard").hidden=true}
+  try{db=await claude.use("db")}catch{db=null}
+  dbTried=true;
+  try{room=await claude.use("room")}catch{room=null}
+  if(!db)$("#hostNote").textContent="Sense connexió a la base de dades en aquesta vista: només es pot jugar si s'obre la pàgina a Claude amb la sessió iniciada.";
+  if(location.hash.toUpperCase()==="#HOST"){game=null;startHost()}
+  else if(pCode){if(pUnsub){pUnsub();pUnsub=null}subscribe()}
+})();
+}
+</script>
+</body>
+</html>
